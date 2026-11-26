@@ -247,7 +247,7 @@ public class ShopServlet extends HttpServlet {
         if (!requireAdmin(request, response)) return;
         request.setAttribute("stats", repository.dashboardStats());
         request.setAttribute("products", repository.adminProducts());
-        request.setAttribute("categories", repository.categories());
+        request.setAttribute("categories", repository.adminCategories());
         request.setAttribute("orders", repository.recentOrders(8));
         request.setAttribute("lowStockProducts", repository.lowStockProducts(5));
         request.setAttribute("customers", repository.customers());
@@ -259,7 +259,7 @@ public class ShopServlet extends HttpServlet {
     private void adminEdit(HttpServletRequest request, HttpServletResponse response)
             throws SQLException, ServletException, IOException {
         if (!requireAdmin(request, response)) return;
-        request.setAttribute("categories", repository.categories());
+        request.setAttribute("categories", repository.adminCategories());
         String id = request.getParameter("id");
         if (id != null && !id.isBlank()) {
             Product product = repository.adminProduct(parsePositiveInt(id, "product")).orElse(null);
@@ -583,9 +583,16 @@ public class ShopServlet extends HttpServlet {
             throws SQLException, IOException {
         if (!requireAdmin(request, response)) return;
         String name = required(request, "name", 80);
+        String rawDescription = request.getParameter("description");
+        boolean descriptionProvided = rawDescription != null;
+        String description = descriptionProvided ? required(request, "description", 500) : "";
+        boolean active = request.getParameter("active") != null;
         String rawId = request.getParameter("id");
+        boolean activeProvided = request.getParameter("activeField") != null
+                || (rawId == null || rawId.isBlank()) && request.getParameter("active") != null;
         try {
-            repository.saveCategory(rawId == null || rawId.isBlank() ? null : parsePositiveInt(rawId, "category"), name);
+            repository.saveCategory(rawId == null || rawId.isBlank() ? null : parsePositiveInt(rawId, "category"),
+                    name, description, descriptionProvided, active, activeProvided);
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1062) throw new IllegalArgumentException("That category name already exists.");
             throw ex;

@@ -1,6 +1,11 @@
 package com.karanshop.model;
 
-public record Category(int id, String name) {
+public record Category(int id, String name, String description, boolean active,
+                       long productCount, String imageUrl) {
     public int getId() { return id; }
     public String getName() { return name; }
+    public String getDescription() { return description; }
+    public boolean isActive() { return active; }
+    public long getProductCount() { return productCount; }
+    public String getImageUrl() { return imageUrl; }
 }

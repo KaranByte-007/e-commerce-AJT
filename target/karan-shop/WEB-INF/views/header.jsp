@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Karan Shop — thoughtful essentials, delivered to your door.">
     <title><c:out value="${pageTitle}" default="Karan Shop"/> | Karan Shop</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css?v=20261126-8">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css?v=20261126-11">
 </head>
 <body class="<c:out value='${bodyClass}'/>">
 <header class="site-header">

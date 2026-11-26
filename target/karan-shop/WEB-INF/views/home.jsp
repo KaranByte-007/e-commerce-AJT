@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="pageTitle" value="Home"/>
 <%@ include file="header.jsp" %>
 <c:if test="${not empty param.notice}"><div class="notice"><c:out value="${param.notice}"/></div></c:if>
@@ -17,10 +18,19 @@
         <div><p class="eyebrow">A GOOD PLACE TO START</p><h2>Shop by category</h2></div>
         <a class="text-link" href="${pageContext.request.contextPath}/shop?action=products">Shop all categories →</a>
     </div>
-    <div class="category-list">
+    <div class="category-grid">
         <c:forEach items="${categories}" var="category">
-            <a class="category-chip" href="${pageContext.request.contextPath}/shop?action=products&amp;category=${category.id}">
-                <span class="category-dot"></span><c:out value="${category.name}"/><span aria-hidden="true">↗</span>
+            <a class="category-card" href="${pageContext.request.contextPath}/shop?action=products&amp;category=${category.id}">
+                <span class="category-card-media">
+                    <c:choose>
+                        <c:when test="${not empty category.imageUrl}">
+                            <img src="<c:out value='${category.imageUrl}'/>" alt="" loading="lazy" data-image-fallback="K">
+                        </c:when>
+                        <c:otherwise><span class="category-card-placeholder" aria-hidden="true"><c:out value="${fn:substring(category.name,0,1)}"/></span></c:otherwise>
+                    </c:choose>
+                </span>
+                <span class="category-card-copy"><strong><c:out value="${category.name}"/></strong><small><c:out value="${category.description}"/></small></span>
+                <span class="category-card-arrow" aria-hidden="true">↗</span>
             </a>
         </c:forEach>
     </div>

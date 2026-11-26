@@ -31,9 +31,25 @@ public class ShopRepository {
     public List<Category> categories() throws SQLException {
         List<Category> result = new ArrayList<>();
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement s = c.prepareStatement("SELECT id,name FROM categories ORDER BY name");
+             PreparedStatement s = c.prepareStatement("SELECT c.id,c.name,c.description,c.active,0 AS product_count,"
+                     + "COALESCE((SELECT p.image_url FROM products p WHERE p.category_id=c.id AND p.active=1 "
+                     + "AND p.image_url<>'' ORDER BY p.featured DESC,p.id LIMIT 1),'') AS image_url "
+                     + "FROM categories c WHERE c.active=1 ORDER BY c.name");
              ResultSet r = s.executeQuery()) {
-            while (r.next()) result.add(new Category(r.getInt("id"), r.getString("name")));
+            while (r.next()) result.add(readCategory(r));
+        }
+        return result;
+    }
+
+    public List<Category> adminCategories() throws SQLException {
+        List<Category> result = new ArrayList<>();
+        String sql = "SELECT c.id,c.name,c.description,c.active,COUNT(p.id) AS product_count,'' AS image_url "
+                + "FROM categories c LEFT JOIN products p ON p.category_id=c.id "
+                + "GROUP BY c.id,c.name,c.description,c.active ORDER BY c.name";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement s = c.prepareStatement(sql);
+             ResultSet r = s.executeQuery()) {
+            while (r.next()) result.add(readCategory(r));
         }
         return result;
     }
@@ -46,7 +62,8 @@ public class ShopRepository {
     public List<Product> products(String search, Integer categoryId, String sort, boolean featuredOnly,
                                   BigDecimal minPrice, BigDecimal maxPrice) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT ").append(PRODUCT_COLUMNS)
-                .append(" FROM products p JOIN categories c ON c.id=p.category_id WHERE p.active=1");
+                .append(" FROM products p JOIN categories c ON c.id=p.category_id "
+                        + "WHERE p.active=1 AND c.active=1");
         if (featuredOnly) sql.append(" AND p.featured=1");
         if (search != null && !search.isBlank()) sql.append(" AND (p.name LIKE ? OR p.description LIKE ?)");
         if (categoryId != null) sql.append(" AND p.category_id=?");
@@ -79,7 +96,8 @@ public class ShopRepository {
         List<Product> result = new ArrayList<>();
         try (Connection c = DBConnection.getConnection();
              PreparedStatement s = c.prepareStatement("SELECT " + PRODUCT_COLUMNS
-                     + " FROM products p JOIN categories c ON c.id=p.category_id WHERE p.active=1 "
+                     + " FROM products p JOIN categories c ON c.id=p.category_id "
+                     + "WHERE p.active=1 AND c.active=1 "
                      + "ORDER BY p.created_at DESC LIMIT ?")) {
             s.setInt(1, limit);
             try (ResultSet r = s.executeQuery()) {
@@ -96,7 +114,7 @@ public class ShopRepository {
                 + "JOIN (SELECT i.product_id,SUM(i.quantity) AS quantity_sold FROM order_items i "
                 + "JOIN payments pm ON pm.order_id=i.order_id WHERE pm.status='PAID' "
                 + "AND i.product_id IS NOT NULL GROUP BY i.product_id) sales ON sales.product_id=p.id "
-                + "WHERE p.active=1 ORDER BY sales.quantity_sold DESC,p.created_at DESC LIMIT ?";
+                + "WHERE p.active=1 AND c.active=1 ORDER BY sales.quantity_sold DESC,p.created_at DESC LIMIT ?";
         try (Connection c = DBConnection.getConnection(); PreparedStatement s = c.prepareStatement(sql)) {
             s.setInt(1, limit);
             try (ResultSet r = s.executeQuery()) {
@@ -109,7 +127,8 @@ public class ShopRepository {
     public Optional<Product> product(int id) throws SQLException {
         try (Connection c = DBConnection.getConnection();
              PreparedStatement s = c.prepareStatement("SELECT " + PRODUCT_COLUMNS
-                     + " FROM products p JOIN categories c ON c.id=p.category_id WHERE p.id=? AND p.active=1")) {
+                     + " FROM products p JOIN categories c ON c.id=p.category_id "
+                     + "WHERE p.id=? AND p.active=1 AND c.active=1")) {
             s.setInt(1, id);
             try (ResultSet r = s.executeQuery()) {
                 return r.next() ? Optional.of(readProduct(r)) : Optional.empty();
@@ -279,13 +298,25 @@ public class ShopRepository {
             c.setAutoCommit(false);
             try {
                 int categoryId;
-                try (PreparedStatement s = c.prepareStatement("INSERT INTO categories(name) VALUES(?) "
-                        + "ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)")) {
+                boolean categoryActive;
+                try (PreparedStatement s = c.prepareStatement(
+                        "SELECT id,active FROM categories WHERE name=? FOR UPDATE")) {
                     s.setString(1, category);
-                    s.executeUpdate();
-                    try (ResultSet keys = s.getGeneratedKeys()) {
-                        if (!keys.next()) throw new SQLException("Could not save category");
-                        categoryId = keys.getInt(1);
+                    try (ResultSet r = s.executeQuery()) {
+                        if (!r.next()) throw new IllegalArgumentException("Select an available category.");
+                        categoryId = r.getInt("id");
+                        categoryActive = r.getBoolean("active");
+                    }
+                }
+                if (!categoryActive) {
+                    if (id == null) throw new IllegalArgumentException("Select an active category.");
+                    try (PreparedStatement s = c.prepareStatement(
+                            "SELECT category_id FROM products WHERE id=? FOR UPDATE")) {
+                        s.setInt(1, id);
+                        try (ResultSet r = s.executeQuery()) {
+                            if (!r.next() || r.getInt("category_id") != categoryId)
+                                throw new IllegalArgumentException("Select an active category.");
+                        }
                     }
                 }
                 if (id == null) {
@@ -310,6 +341,9 @@ public class ShopRepository {
                 c.commit();
                 return id;
             } catch (SQLException ex) {
+                c.rollback();
+                throw ex;
+            } catch (RuntimeException ex) {
                 c.rollback();
                 throw ex;
             } finally {
@@ -659,6 +693,11 @@ public class ShopRepository {
                 r.getBoolean("featured"), r.getBoolean("active"));
     }
 
+    private static Category readCategory(ResultSet r) throws SQLException {
+        return new Category(r.getInt("id"), r.getString("name"), r.getString("description"),
+                r.getBoolean("active"), r.getLong("product_count"), r.getString("image_url"));
+    }
+
     private static User readUser(ResultSet r) throws SQLException {
         return new User(r.getInt("id"), r.getString("name"), r.getString("email"), r.getString("phone"),
                 r.getString("address"), "CUSTOMER", r.getString("password_hash"));
@@ -793,14 +832,26 @@ public class ShopRepository {
         }
     }
 
-    public int saveCategory(Integer id, String name) throws SQLException {
-        String sql = id == null ? "INSERT INTO categories(name) VALUES(?)"
-                : "UPDATE categories SET name=? WHERE id=?";
+    public int saveCategory(Integer id, String name, String description, boolean descriptionProvided,
+                            boolean active, boolean activeProvided) throws SQLException {
+        String sql = id == null
+                ? "INSERT INTO categories(name,description,active) VALUES(?,?,?)"
+                : "UPDATE categories SET name=?,description=IF(?,?,description),"
+                        + "active=IF(?,?,active) WHERE id=?";
         try (Connection c = DBConnection.getConnection();
              PreparedStatement s = id == null
                      ? c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(sql)) {
             s.setString(1, name);
-            if (id != null) s.setInt(2, id);
+            if (id == null) {
+                s.setString(2, descriptionProvided ? description : "");
+                s.setBoolean(3, activeProvided ? active : true);
+            } else {
+                s.setBoolean(2, descriptionProvided);
+                s.setString(3, description);
+                s.setBoolean(4, activeProvided);
+                s.setBoolean(5, active);
+                s.setInt(6, id);
+            }
             if (s.executeUpdate() != 1) throw new SQLException("Category not found");
             if (id != null) return id;
             try (ResultSet keys = s.getGeneratedKeys()) {

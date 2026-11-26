@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS admins (
 CREATE TABLE IF NOT EXISTS categories (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(80) NOT NULL,
+    description VARCHAR(500) NOT NULL DEFAULT '',
+    active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT uq_categories_name UNIQUE (name)
@@ -142,8 +144,26 @@ CREATE TABLE IF NOT EXISTS payments (
     INDEX idx_payments_status_created (status, created_at)
 ) ENGINE=InnoDB;
 
-INSERT INTO categories(name) VALUES
-    ('Home & Living'), ('Work Essentials'), ('Accessories'), ('Kitchen')
+INSERT INTO categories(name,description,active) VALUES
+    ('Home & Living','Thoughtful everyday pieces for a comfortable home.',TRUE),
+    ('Work Essentials','Practical tools and accessories for focused work.',TRUE),
+    ('Accessories','Finishing touches for daily use and personal style.',TRUE),
+    ('Kitchen','Useful essentials for preparing and storing food.',TRUE),
+    ('Electronics','Reliable everyday electronics for work and home.',TRUE),
+    ('Fashion','Versatile clothing and style essentials for everyday wear.',TRUE),
+    ('Footwear','Comfortable footwear for daily routines and special plans.',TRUE),
+    ('Bags & Backpacks','Everyday bags and backpacks for work, school and travel.',TRUE),
+    ('Beauty & Personal Care','Personal care and beauty essentials for everyday routines.',TRUE),
+    ('Sports & Fitness','Equipment and accessories to support active routines.',TRUE),
+    ('Books & Stationery','Books, writing tools and stationery for learning and ideas.',TRUE),
+    ('Home Decor','Decorative details to make a space feel personal.',TRUE),
+    ('Kitchen & Dining','Cookware, serveware and dining pieces for shared meals.',TRUE),
+    ('Travel Essentials','Useful travel accessories for easier journeys.',TRUE),
+    ('Watches','Timepieces for everyday use and considered occasions.',TRUE),
+    ('Toys & Games','Playful toys and games for fun at home and on the go.',TRUE),
+    ('Mobile Accessories','Chargers, cases and useful add-ons for mobile devices.',TRUE),
+    ('Computer Accessories','Helpful accessories for computers and workstations.',TRUE),
+    ('Storage & Organization','Simple solutions for keeping everyday spaces organized.',TRUE)
 ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 -- Demo password for both sample accounts: KaranShop123!

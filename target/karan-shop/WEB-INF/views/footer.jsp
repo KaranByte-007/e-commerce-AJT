@@ -25,6 +25,6 @@
         <span>Thoughtful finds · Simple demo checkout</span>
     </div>
 </footer>
-<script src="${pageContext.request.contextPath}/assets/js/app.js" defer></script>
+<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20261126-2" defer></script>
 </body>
 </html>

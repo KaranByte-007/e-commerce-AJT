@@ -53,23 +53,23 @@
 </section>
 
 <section class="admin-section" id="products">
-    <div class="section-heading admin-heading"><h2>Products</h2><a class="button button-dark" href="${pageContext.request.contextPath}/shop?action=admin-edit">Add product</a></div>
+    <div class="section-heading admin-heading"><h2>Products</h2><a class="button button-dark admin-add-product" href="${pageContext.request.contextPath}/shop?action=admin-edit">Add product</a></div>
     <div class="table-wrap">
-        <table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Actions</th></tr></thead>
+        <table class="admin-products-table"><thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col" class="numeric-cell">Price</th><th scope="col" class="numeric-cell">Stock</th><th scope="col">Visibility</th><th scope="col">Actions</th></tr></thead>
             <tbody><c:forEach items="${products}" var="product"><tr>
-                <td><c:out value="${product.name}"/></td><td><c:out value="${product.category}"/></td>
-                <td>₹ <c:out value="${product.price}"/></td><td><c:out value="${product.stock}"/></td>
+                <td class="product-name-cell"><c:out value="${product.name}"/></td><td class="product-category-cell"><c:out value="${product.category}"/></td>
+                <td class="price-cell">₹ <c:out value="${product.price}"/></td><td class="stock-cell"><c:out value="${product.stock}"/></td>
                 <td><span class="status-pill"><c:out value="${product.active ? 'ACTIVE' : 'INACTIVE'}"/></span></td>
                 <td class="table-actions">
-                    <a class="text-link" href="${pageContext.request.contextPath}/shop?action=admin-edit&amp;id=${product.id}">Edit</a>
+                    <a class="action-button action-edit" href="${pageContext.request.contextPath}/shop?action=admin-edit&amp;id=${product.id}">Edit</a>
                     <form action="${pageContext.request.contextPath}/shop" method="post">
                         <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="toggle-product">
                         <input type="hidden" name="productId" value="${product.id}"><input type="hidden" name="active" value="${!product.active}">
-                        <button class="text-button" type="submit"><c:out value="${product.active ? 'Deactivate' : 'Activate'}"/></button>
+                        <button class="action-button action-neutral" type="submit"><c:out value="${product.active ? 'Deactivate' : 'Activate'}"/></button>
                     </form>
                     <form action="${pageContext.request.contextPath}/shop" method="post" data-confirm="Permanently delete this product? Past order records will remain.">
                         <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="delete-product">
-                        <input type="hidden" name="productId" value="${product.id}"><button class="text-button danger-link" type="submit">Delete</button>
+                        <input type="hidden" name="productId" value="${product.id}"><button class="action-button action-danger" type="submit">Delete</button>
                     </form>
                 </td>
             </tr></c:forEach></tbody>
@@ -86,23 +86,37 @@
 </section>
 
 <section class="admin-section" id="categories">
-    <div class="section-heading admin-heading"><h2>Categories</h2></div>
-    <form class="category-create" action="${pageContext.request.contextPath}/shop" method="post">
+    <div class="section-heading admin-heading"><h2>Categories</h2><span class="muted"><c:out value="${categories.size()}"/> categories</span></div>
+    <form class="category-create category-create-form" action="${pageContext.request.contextPath}/shop" method="post">
         <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="save-category">
-        <label class="sr-only" for="new-category">New category name</label><input id="new-category" type="text" name="name" placeholder="New category name" maxlength="80" required>
-        <button class="button button-outline" type="submit">Add category</button>
+        <label class="sr-only" for="new-category">New category name</label><input id="new-category" type="text" name="name" placeholder="Category name" maxlength="80" required>
+        <label class="sr-only" for="new-category-description">Category description</label><input id="new-category-description" type="text" name="description" placeholder="Short description" maxlength="500" required>
+        <input type="hidden" name="active" value="true">
+        <button class="button button-dark" type="submit">Add category</button>
     </form>
-    <div class="table-wrap"><table><thead><tr><th>Category</th><th>Rename</th><th></th></tr></thead><tbody>
-        <c:forEach items="${categories}" var="category"><tr><td><c:out value="${category.name}"/></td><td>
-            <form class="category-create" action="${pageContext.request.contextPath}/shop" method="post">
-                <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="save-category"><input type="hidden" name="id" value="${category.id}">
-                <label class="sr-only" for="category-${category.id}">Rename category</label><input id="category-${category.id}" type="text" name="name" value="<c:out value='${category.name}'/>" maxlength="80" required>
-                <button class="button button-small button-outline" type="submit">Save</button>
-            </form>
-        </td><td><form action="${pageContext.request.contextPath}/shop" method="post" data-confirm="Delete this category? Products must be assigned elsewhere first.">
-            <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="delete-category"><input type="hidden" name="categoryId" value="${category.id}">
-            <button class="text-button" type="submit">Delete</button>
-        </form></td></tr></c:forEach>
+    <div class="table-wrap"><table class="category-admin-table"><thead><tr><th scope="col">Category details</th><th scope="col">Products</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
+        <c:forEach items="${categories}" var="category"><tr>
+            <td>
+                <form class="category-row-form" id="category-form-${category.id}" action="${pageContext.request.contextPath}/shop" method="post">
+                    <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="save-category"><input type="hidden" name="id" value="${category.id}">
+                    <input type="hidden" name="activeField" value="true">
+                    <label class="sr-only" for="category-name-${category.id}">Category name</label><input id="category-name-${category.id}" type="text" name="name" value="<c:out value='${category.name}'/>" maxlength="80" required>
+                    <label class="sr-only" for="category-description-${category.id}">Category description</label><textarea id="category-description-${category.id}" name="description" rows="2" maxlength="500" required><c:out value="${category.description}"/></textarea>
+                </form>
+            </td>
+            <td class="category-count"><c:out value="${category.productCount}"/></td>
+            <td>
+                <label class="category-status-control"><input form="category-form-${category.id}" type="checkbox" name="active" value="true" <c:if test="${category.active}">checked</c:if>><span>Available</span></label>
+                <span class="status-pill <c:out value='${category.active ? "status-active" : "status-inactive"}'/>"><c:out value="${category.active ? 'ACTIVE' : 'INACTIVE'}"/></span>
+            </td>
+            <td class="category-actions">
+                <button class="button button-small button-outline" type="submit" form="category-form-${category.id}">Save</button>
+                <form action="${pageContext.request.contextPath}/shop" method="post" data-confirm="Delete this category? Products must be moved or removed first.">
+                    <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>"><input type="hidden" name="action" value="delete-category"><input type="hidden" name="categoryId" value="${category.id}">
+                    <button class="action-button action-danger" type="submit" <c:if test="${category.productCount gt 0}">disabled title="Move its products to another category before deleting."</c:if>>Delete</button>
+                </form>
+            </td>
+        </tr></c:forEach>
     </tbody></table></div>
 </section>
 

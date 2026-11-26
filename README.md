@@ -25,7 +25,7 @@ A server-rendered e-commerce college project using Java 17, Jakarta Servlets/JSP
 
 ## Setup
 
-1. For a new installation, import the complete [database.sql](./database.sql) file in MySQL or phpMyAdmin. For an existing installation, apply `database/migrations/002_admin_features.sql` if it has not already been applied, then apply `database/migrations/003_normalized_tables.sql` once and `database/migrations/004_add_storefront_products.sql` to add the sample catalog items.
+1. For a new installation, import the complete [database.sql](./database.sql) file in MySQL or phpMyAdmin. For an existing installation, apply `database/migrations/002_admin_features.sql` if it has not already been applied, then apply `database/migrations/003_normalized_tables.sql` once, `database/migrations/004_add_storefront_products.sql` to add the sample catalog items, and `database/migrations/005_expand_categories.sql` once to add category descriptions, status and any missing categories.
 2. Set database connection environment variables (or JVM properties) before starting Tomcat:
 
    ```text

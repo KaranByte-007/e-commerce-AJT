@@ -16,9 +16,16 @@
             <label>Price (₹)<input type="number" name="price" min="0.01" step="0.01" value="<c:out value='${editProduct.price}'/>" required></label>
             <label>Available stock<input type="number" name="stock" min="0" step="1" value="<c:out value='${editProduct.stock}'/>" required></label>
         </div>
-        <label>Category<input type="text" name="category" list="category-options" maxlength="80" value="<c:out value='${editProduct.category}'/>" required>
-            <datalist id="category-options"><c:forEach items="${categories}" var="category"><option value="<c:out value='${category.name}'/>"></c:forEach></datalist>
-        </label>
+        <label>Category<select name="category" required>
+            <option value="">Choose a category</option>
+            <c:forEach items="${categories}" var="category">
+                <c:if test="${category.active or category.name eq editProduct.category}">
+                    <option value="<c:out value='${category.name}'/>" <c:if test="${category.name eq editProduct.category}">selected</c:if>>
+                        <c:out value="${category.name}"/><c:if test="${not category.active}"> (Inactive — current category)</c:if>
+                    </option>
+                </c:if>
+            </c:forEach>
+        </select></label>
         <label>Product image <span class="muted">(JPEG or PNG, up to 5 MB; upload to replace)</span><input type="file" name="image" accept="image/jpeg,image/png"></label>
         <label>Or image URL <span class="muted">(https URL; optional)</span><input type="text" name="imageUrl" inputmode="url" value="<c:out value='${editProduct.imageUrl}'/>" maxlength="500"></label>
         <label class="checkbox-label"><input type="checkbox" name="featured" value="true" <c:if test="${editProduct.featured}">checked</c:if>> Show as featured product</label>
