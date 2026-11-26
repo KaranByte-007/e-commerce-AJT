@@ -16,6 +16,14 @@ A server-rendered e-commerce college project using Java 17, Jakarta Servlets/JSP
 - Prepared SQL statements, request validation, CSRF tokens, output escaping and security headers
 - Responsive HTML/CSS interface; no frontend framework
 
+## Screenshots
+
+Screenshots captured from the deployed application:
+
+![Karan Shop customer sign-in page](./docs/screenshots/live-login.jpg)
+
+![Karan Shop account registration page](./docs/screenshots/live-registration.jpg)
+
 ## Requirements
 
 - JDK 17 or newer
