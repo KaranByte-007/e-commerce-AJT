@@ -46,6 +46,24 @@ A server-rendered e-commerce college project using Java 17, Jakarta Servlets/JSP
 
    To run from the project directory with the Tomcat Maven plugin (optional), configure that plugin separately; deployment of the generated WAR works with a standard Tomcat install.
 
+## Cloud deployment
+
+The existing WAR is suitable for a Java 17/Tomcat 10.1 host. A straightforward managed option is Azure App Service with its Tomcat runtime and Azure Database for MySQL Flexible Server:
+
+1. Create the MySQL database and import `database.sql` for a new installation. For an existing installation, apply the migrations listed in Setup, including `005_expand_categories.sql`.
+2. Configure these values as App Service application settings (never commit real credentials):
+
+   ```text
+   KARANSHOP_DB_URL=jdbc:mysql://<server>.mysql.database.azure.com:3306/karan_shop?sslMode=REQUIRED&serverTimezone=UTC
+   KARANSHOP_DB_USER=<database-user>
+   KARANSHOP_DB_PASSWORD=<database-password>
+   ```
+
+3. Deploy `target/karan-shop.war` to a Java 17/Tomcat 10.1 runtime available in your chosen region. The `Build WAR` GitHub Actions workflow verifies the build and publishes the WAR as a downloadable artifact on pushes to `main`.
+4. Enable HTTPS and restrict the database firewall to the application. Do not expose the seeded demo admin/customer accounts with their development passwords; replace them before making the site public.
+
+The checkout is a simulation and does not charge real payments. Admin-uploaded product images are currently stored under the web application's `assets/uploads` directory; that location may not persist across cloud redeployments. Use durable object storage or a persistent volume before relying on uploaded images in production.
+
 ## Create an administrator
 
 The SQL seed creates `admin@karanshop.example` and `customer@karanshop.example`, both with the development-only password `KaranShop123!`. Change these sample credentials before deployment. Administrators sign in separately at `/shop?action=admin-login`. Admins can see product/customer/order totals, non-cancelled revenue, monthly sales, best sellers and low-stock products; manage categories and product visibility; review customer accounts; and advance order status through `PENDING → PROCESSING → SHIPPED → DELIVERED` or cancel eligible orders. Uploaded JPEG/PNG product images (up to 5 MB) are written to the deployed web application's `assets/uploads` directory; ensure that directory is writable by Tomcat.
