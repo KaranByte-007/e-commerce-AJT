@@ -1,0 +1,64 @@
+name: Deploy to Google Cloud Run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_SQL_INSTANCE_CONNECTION_NAME: ${{ vars.GCP_SQL_INSTANCE_CONNECTION_NAME }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate deployment settings
+        run: |
+          if [ -z "$GCP_PROJECT_ID" ] || [ -z "$GCP_REGION" ] || \
+             [ -z "$GCP_SQL_INSTANCE_CONNECTION_NAME" ] || \
+             [ -z "$GCP_WIF_PROVIDER" ] || \
+             [ -z "$GCP_DEPLOYER_SERVICE_ACCOUNT" ]; then
+            echo "Configure the required GCP repository variables before deploying." >&2
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+
+      - name: Build and deploy to Cloud Run
+        run: |
+          gcloud run deploy karan-shop \
+            --source . \
+            --region "$GCP_REGION" \
+            --project "$GCP_PROJECT_ID" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 1Gi \
+            --max 3 \
+            --service-account "karan-shop-runtime@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
+            --add-cloudsql-instances "$GCP_SQL_INSTANCE_CONNECTION_NAME" \
+            --set-env-vars "KARANSHOP_DB_URL=jdbc:mysql:///karan_shop?cloudSqlInstance=$GCP_SQL_INSTANCE_CONNECTION_NAME&socketFactory=com.google.cloud.sql.mysql.SocketFactory&cloudSqlRefreshStrategy=lazy" \
+            --set-secrets "KARANSHOP_DB_USER=karanshop-db-user:latest,KARANSHOP_DB_PASSWORD=karanshop-db-password:latest"
+
+          gcloud run services describe karan-shop \
+            --region "$GCP_REGION" \
+            --project "$GCP_PROJECT_ID" \
+            --format="value(status.url)"

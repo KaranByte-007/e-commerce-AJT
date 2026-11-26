@@ -46,23 +46,27 @@ A server-rendered e-commerce college project using Java 17, Jakarta Servlets/JSP
 
    To run from the project directory with the Tomcat Maven plugin (optional), configure that plugin separately; deployment of the generated WAR works with a standard Tomcat install.
 
-## Cloud deployment
+## Google Cloud deployment
 
-The existing WAR is suitable for a Java 17/Tomcat 10.1 host. A straightforward managed option is Azure App Service with its Tomcat runtime and Azure Database for MySQL Flexible Server:
+The recommended Google Cloud setup is Cloud Run with the included Tomcat 10.1 container and Cloud SQL for MySQL. The deployment workflow is manual and uses GitHub Workload Identity Federation; it does not store a service-account key in GitHub or this repository.
 
-1. Create the MySQL database and import `database.sql` for a new installation. For an existing installation, apply the migrations listed in Setup, including `005_expand_categories.sql`.
-2. Configure these values as App Service application settings (never commit real credentials):
+1. Enable the Cloud Run, Cloud Build, Artifact Registry, Cloud SQL Admin, Secret Manager, IAM Credentials, and Security Token Service APIs. Create a Cloud SQL for MySQL instance in the same region as Cloud Run (the current project setup uses `asia-south1`). Create the `karan_shop` database and import `database.sql` for a new installation. For an existing database, apply the migrations listed in Setup. Export and import local data separately if it must be preserved; schema/sample SQL does not copy data from your local MySQL server.
+2. Create the database secrets `karanshop-db-user` and `karanshop-db-password` in Secret Manager. Create the Cloud Run runtime service account `karan-shop-runtime` and grant it Cloud SQL Client plus Secret Manager Secret Accessor for those secrets.
+3. Configure GitHub Actions OIDC with a Workload Identity Federation pool/provider restricted to `KaranByte-007/e-commerce-AJT` and the `main` branch. The deployer service account needs Cloud Run Admin and Service Usage Consumer; grant it Service Account User on `karan-shop-runtime`. Grant the Cloud Build service account the Cloud Run Builder role for source deployments.
+4. Add these repository **variables** under GitHub **Settings → Secrets and variables → Actions → Variables**:
 
    ```text
-   KARANSHOP_DB_URL=jdbc:mysql://<server>.mysql.database.azure.com:3306/karan_shop?sslMode=REQUIRED&serverTimezone=UTC
-   KARANSHOP_DB_USER=<database-user>
-   KARANSHOP_DB_PASSWORD=<database-password>
+   GCP_PROJECT_ID=project-4375d9ec-56e2-44c4-a5c
+   GCP_REGION=asia-south1
+   GCP_SQL_INSTANCE_CONNECTION_NAME=<project-id>:asia-south1:<instance-name>
+   GCP_WIF_PROVIDER=projects/<project-number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+   GCP_DEPLOYER_SERVICE_ACCOUNT=<deployer-name>@<project-id>.iam.gserviceaccount.com
    ```
 
-3. Deploy `target/karan-shop.war` to a Java 17/Tomcat 10.1 runtime available in your chosen region. The `Build WAR` GitHub Actions workflow verifies the build and publishes the WAR as a downloadable artifact on pushes to `main`.
-4. Enable HTTPS and restrict the database firewall to the application. Do not expose the seeded demo admin/customer accounts with their development passwords; replace them before making the site public.
+   Keep database credentials in Secret Manager, not in GitHub variables or source files.
+5. In GitHub, open **Actions → Deploy to Google Cloud Run → Run workflow**. The workflow builds the WAR into the Tomcat container, deploys it, and prints the Cloud Run URL.
 
-The checkout is a simulation and does not charge real payments. Admin-uploaded product images are currently stored under the web application's `assets/uploads` directory; that location may not persist across cloud redeployments. Use durable object storage or a persistent volume before relying on uploaded images in production.
+The `Build WAR` workflow only verifies and publishes the WAR; it does not deploy. The checkout is a simulation and does not charge real payments. Product uploads are stored in the container's writable filesystem and may not persist across Cloud Run instances or redeployments; use durable object storage before relying on uploads in production. Replace the seeded demo admin/customer passwords before making the site public.
 
 ## Create an administrator
 
