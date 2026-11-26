@@ -1,0 +1,15 @@
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/controller/ShopServlet.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/dao/ShopRepository.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/filter/SecurityHeadersFilter.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/Admin.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/BestSeller.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/Category.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/Customer.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/DashboardStats.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/MonthlyRevenue.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/Order.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/OrderLine.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/Product.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/model/User.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/util/DBConnection.java
+/Users/karankuar/Desktop/AJT-Project/src/main/java/com/karanshop/util/PasswordUtil.java
